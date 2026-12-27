@@ -171,11 +171,104 @@ dialog::backdrop { background: rgba(0, 0, 0, .65); }
   .cam { grid-column: 1 / -1; }
   .cam-view { max-width: 640px; }
 }
+/* ---------- Ansicht-Umschalter (nur Handy) ---------- */
+.tabbar { display: none; }
+.tab-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--green); margin-left: 4px; vertical-align: middle; }
+body { touch-action: manipulation; }
+@media (hover: none) { .keys { display: none; } }
+
+/* ---------- Handy hochkant ---------- */
 @media (max-width: 760px) {
-  .play { grid-template-columns: 1fr; padding: 12px; }
-  .players { padding: 12px 12px 0; grid-template-columns: repeat(2, 1fr); }
-  .rem { font-size: 52px; }
-  .match-info { display: none; }
-  .grid2 { grid-template-columns: 1fr; }
-  .top-actions button { padding: 8px 10px; font-size: 14px; }
+  .topbar { padding: 8px 12px; padding-top: max(8px, env(safe-area-inset-top)); gap: 8px; }
+  .brand { font-size: 15px; }
+  .match-info { display: block; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .top-actions { gap: 6px; }
+  .top-actions button { padding: 7px 11px; font-size: 17px; line-height: 1; }
+  .btn-text { display: none; }
+
+  .setup { padding: 16px 12px calc(24px + env(safe-area-inset-bottom)); }
+  .setup-card { padding: 20px 16px; border-radius: 16px; }
+  .setup-card h1 { font-size: 24px; margin-bottom: 14px; }
+  .grid2 { grid-template-columns: 1fr 1fr; gap: 0 12px; }
+  .grid2 .field:nth-child(-n+3) { grid-column: 1 / -1; }
+  .seg { display: flex; }
+  .seg button { flex: 1; }
+  .label small { display: none; }
+
+  .players { padding: 10px 12px 0; gap: 8px; grid-template-columns: repeat(2, 1fr); }
+  .players[data-count="1"] { grid-template-columns: 1fr; }
+  .players[data-count="3"] { grid-template-columns: repeat(3, 1fr); }
+  .players[data-count="3"] .rem { font-size: 34px; }
+  .players[data-count="3"] .stats div:nth-child(2) { display: none; }
+  .pcard { padding: 10px 12px; border-radius: 12px; }
+  .pcard h3 { font-size: 15px; }
+  .starter { font-size: 0; padding: 0; width: 7px; height: 7px; background: var(--muted); border: 0; }
+  .rem { font-size: 44px; margin: 4px 0; }
+  .badges { margin-bottom: 6px; gap: 6px; }
+  .badges span { padding: 1px 7px; font-size: 12px; }
+  .badges b { font-size: 13px; }
+  .stats { grid-template-columns: 1fr 1fr; }
+  .stats div:nth-child(3) { display: none; }
+  .stats dt { font-size: 10px; }
+  .stats dd { font-size: 14px; }
+  .checkout { min-height: 0; margin-top: 4px; font-size: 13px; }
+  .checkout:empty { display: none; }
+
+  .play { grid-template-columns: 1fr; gap: 10px; padding: 10px 12px calc(76px + env(safe-area-inset-bottom)); }
+  .card { padding: 12px; }
+  .turn-head { margin-bottom: 8px; }
+  .turn-player { font-size: 16px; }
+  .turn-total { font-size: 28px; }
+  .slots button { height: 50px; font-size: 20px; }
+  .turn-msg { min-height: 0; margin: 8px 0; font-size: 13px; }
+  .turn-actions button { padding: 12px; }
+  .board-card { padding: 6px; }
+  #board { max-height: none; }
+  .hover-label { font-size: 13px; margin: 2px 0 4px; min-height: 0; }
+  .keys { display: none; }
+  #board { max-width: min(100%, max(240px, calc(100dvh - 470px)), 520px); }
+
+  .cam { grid-column: auto; }
+  #game[data-tab="board"] .cam { position: fixed; left: -300vw; top: 0; width: calc(100vw - 24px); }
+  #game[data-tab="cam"] .board-card { display: none; }
+
+  .tabbar {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 6;
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+    background: rgba(11, 16, 13, .94); backdrop-filter: blur(10px); border-top: 1px solid var(--line);
+  }
+  .tabbar button { padding: 12px; background: transparent; border-color: transparent; color: var(--muted); }
+  .tabbar button.on { background: var(--card2); border-color: var(--line); color: var(--text); }
+
+  dialog { padding: 22px 18px; }
+  #winName { font-size: 32px; }
+  .win-stats div { flex-direction: column; gap: 2px; }
+}
+
+/* ---------- kleine Handys (z. B. iPhone SE) ---------- */
+@media (max-width: 760px) and (max-height: 720px) {
+  .stats { display: none; }
+  .rem { font-size: 38px; }
+  .badges { margin-bottom: 0; }
+  .slots button { height: 44px; }
+  #board { max-width: min(100%, max(220px, calc(100dvh - 390px)), 520px); }
+}
+
+/* ---------- Handy quer ---------- */
+@media (max-width: 960px) and (max-height: 500px) and (orientation: landscape) {
+  .topbar { padding: 6px 16px; padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+  .btn-text { display: none; }
+  .players { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); padding: 8px 16px 0; padding-left: max(16px, env(safe-area-inset-left)); gap: 8px; }
+  .pcard { padding: 8px 12px; }
+  .rem { font-size: 34px; margin: 2px 0; }
+  .stats, .badges { display: none; }
+  .checkout { min-height: 0; margin-top: 2px; font-size: 12px; }
+  .play { grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); padding: 8px 16px 16px; padding-left: max(16px, env(safe-area-inset-left)); }
+  #board { max-height: calc(100dvh - 185px); }
+  .turn-msg { font-size: 13px; margin: 6px 0; min-height: 0; }
+  .slots button { height: 46px; }
+  .turn-total { font-size: 26px; }
+  .cam { grid-column: 1 / -1; }
+  .keys, .hover-label { display: none; }
 }

@@ -2,18 +2,26 @@
 <html lang="de">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b100d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Oche">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="icon" href="icon-512.png">
+  <link rel="manifest" href="manifest.json">
   <title>Oche – Dart Scoring</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
   <header class="topbar">
     <div class="brand"><span class="brand-dot"></span>OCHE</div>
     <div id="matchInfo" class="match-info"></div>
     <div class="top-actions">
-      <button id="btnUndo" class="ghost" title="Rückgängig (Backspace)">↶ Rückgängig</button>
+      <button id="btnUndo" class="ghost" title="Rückgängig (Backspace)" aria-label="Rückgängig">↶<span class="btn-text"> Rückgängig</span></button>
       <button id="btnSound" class="ghost" title="Ansage ein/aus">🔊</button>
-      <button id="btnNew" class="ghost">Neues Spiel</button>
+      <button id="btnNew" class="ghost" aria-label="Neues Spiel">＋<span class="btn-text"> Neues Spiel</span></button>
     </div>
   </header>
 
@@ -126,6 +134,11 @@
         </details>
       </aside>
     </section>
+
+    <nav class="tabbar" aria-label="Ansicht">
+      <button data-tab="board" class="on">🎯 Board</button>
+      <button data-tab="cam">📷 Kamera <span id="tabCamDot" class="tab-dot" hidden></span></button>
+    </nav>
   </main>
 
   <div id="toast" class="toast" hidden></div>
@@ -140,9 +153,9 @@
     </div>
   </dialog>
 
-  <script src="board.js"></script>
-  <script src="game.js"></script>
-  <script src="vision.js"></script>
-  <script src="app.js"></script>
+  <script src="board.js?v=3"></script>
+  <script src="game.js?v=3"></script>
+  <script src="vision.js?v=3"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>

@@ -74,12 +74,16 @@
     $('#setup').hidden = false;
     $('#matchInfo').textContent = '';
     $('#btnUndo').hidden = true;
+    $('#btnNew').hidden = true;
+    releaseWake();
     renderSetup();
   }
   function showGame() {
     $('#setup').hidden = true;
     $('#game').hidden = false;
     $('#btnUndo').hidden = false;
+    $('#btnNew').hidden = false;
+    requestWake();
     render();
   }
 
@@ -94,6 +98,7 @@
     $('#btnUndo').disabled = !v.canUndo;
 
     // Spielerkarten
+    $('#players').dataset.count = v.players.length;
     $('#players').innerHTML = v.players.map((p, i) => `
       <article class="pcard ${i === v.turn.player && v.winner === null ? 'active' : ''}" style="--pc: var(--p${i})">
         <header><span class="p-dot p${i}"></span><h3>${esc(p.name)}</h3>${i === v.starter ? '<span class="starter">beginnt</span>' : ''}</header>
@@ -250,6 +255,26 @@
     ui.toastTimer = setTimeout(() => { el.hidden = true; }, ms);
   }
 
+  // ================= Handy: Ansicht umschalten =================
+  function setTab(tab) {
+    $('#game').dataset.tab = tab;
+    $$('.tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+    window.scrollTo(0, 0);
+    window.dispatchEvent(new Event('resize')); // Kamera-Overlay neu ausmessen
+  }
+  $$('.tabbar button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+  setTab('board');
+
+  // ================= Bildschirm bleibt an =================
+  let wakeLock = null;
+  async function requestWake() {
+    try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } catch (e) {}
+  }
+  function releaseWake() { if (wakeLock) wakeLock.release(); wakeLock = null; }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && !$('#game').hidden) requestWake();
+  });
+
   // Tastatur
   document.addEventListener('keydown', e => {
     if ($('#game').hidden || e.target.matches('input, select, textarea')) return;
@@ -330,7 +355,8 @@
       btn.textContent = 'Kamera stoppen';
       btn.classList.remove('primary');
       await fillCameras();
-      if (!Vision.isCalibrated()) Vision.startCalibration();
+      $('#tabCamDot').hidden = false;
+      if (!Vision.isCalibrated()) { setTab('cam'); Vision.startCalibration(); }
       clearAdvance();
       render();
     } catch (e) {
@@ -349,6 +375,7 @@
     $('#camEmpty').hidden = false;
     $('#btnCam').textContent = 'Kamera starten';
     $('#btnCam').classList.add('primary');
+    $('#tabCamDot').hidden = true;
     $('#camStatus').textContent = 'aus';
     $('#camStatus').className = 'pill';
     render();
