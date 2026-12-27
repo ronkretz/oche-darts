@@ -1,0 +1,6 @@
+{
+  "name": "oche",
+  "compatibility_date": "2026-12-01",
+  // Nur statische Dateien – die App läuft komplett im Browser
+  "assets": { "directory": "./public" }
+}

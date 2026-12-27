@@ -19,7 +19,7 @@ Doppelklick auf `start.command` → der Browser öffnet http://localhost:8765
 - «Differenzbild anzeigen» zeigt rot, was die Kamera als Veränderung sieht. Zu viel Rot → Empfindlichkeit runter.
 
 ## Dateien
-- `board.js` – Board-Geometrie, Punkte berechnen, SVG-Board
-- `game.js` – Regeln: Bust, Double-Out, Legs, Sets, Checkout-Vorschläge
-- `vision.js` – Kamera: Kalibrierung (Homographie) + Dart-Erkennung (Bildvergleich)
-- `app.js` – Oberfläche
+- `public/board.js` – Board-Geometrie, Punkte berechnen, SVG-Board
+- `public/game.js` – Regeln: Bust, Double-Out, Legs, Sets, Checkout-Vorschläge
+- `public/vision.js` – Kamera: Kalibrierung (Homographie) + Dart-Erkennung (Bildvergleich)
+- `public/app.js` – Oberfläche
