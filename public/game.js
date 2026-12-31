@@ -34,7 +34,8 @@ const Game = (() => {
   // cfg: { players:[namen], start:501, doubleOut, doubleIn, setsToWin, legsToWin }
   function newMatch(cfg) {
     const n = cfg.players.length;
-    s = { cfg, sets: zeros(n), legs: zeros(n), setStarter: 0, legStarter: 0,
+    s = { id: 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+          cfg, sets: zeros(n), legs: zeros(n), setStarter: 0, legStarter: 0,
           leg: newLeg(0), done: [], winner: null };
     undoStack = [];
     save();
@@ -137,22 +138,53 @@ const Game = (() => {
   }
 
   // Statistik eines Spielers über das ganze Match
+  // Checkout-Versuch = ein Dart, bei dem man mit einem Doppel hätte fertig sein können.
+  const oneDartFinish = r => r === 50 || (r <= 40 && r >= 2 && r % 2 === 0);
   function stats(p) {
-    let pts = 0, darts = 0, n180 = 0, hiCo = 0, legDarts = 0;
+    let pts = 0, darts = 0, n180 = 0, n140 = 0, n100 = 0, hiCo = 0, legDarts = 0, coAtt = 0, coHit = 0, bestLeg = 0;
     const legs = s.winner === null ? [...s.done, s.leg] : s.done;
     legs.forEach(leg => {
       const r = replay(leg);
+      let dartsThisLeg = 0;
       leg.turns.forEach((t, i) => {
         if (t.player !== p) return;
         const inf = r.infos[i];
         darts += t.darts.length;
+        dartsThisLeg += t.darts.length;
         pts += inf.bust ? 0 : inf.scored;
         if (inf.scored === 180) n180++;
+        else if (inf.scored >= 140) n140++;
+        else if (inf.scored >= 100) n100++;
         if (inf.checkout) hiCo = Math.max(hiCo, inf.scored);
         if (leg === s.leg) legDarts += t.darts.length;
+        if (s.cfg.doubleOut) {
+          let rem = inf.before;
+          t.darts.forEach((d, k) => {
+            if (oneDartFinish(rem)) { coAtt++; if (inf.checkout && k === inf.end) coHit++; }
+            rem -= d.value;
+          });
+        }
       });
+      if (leg.winner === p && (!bestLeg || dartsThisLeg < bestLeg)) bestLeg = dartsThisLeg;
     });
-    return { avg: darts ? (pts / darts * 3).toFixed(1) : '–', n180, hiCo, legDarts };
+    return { avg: darts ? (pts / darts * 3).toFixed(1) : '–', avgNum: darts ? pts / darts * 3 : 0,
+             pts, darts, n180, n140, n100, hiCo, legDarts, coAtt, coHit, bestLeg };
+  }
+
+  // Zusammenfassung eines fertigen Matches zum Speichern im Fortschritt
+  function record() {
+    if (!s || s.winner === null) return null;
+    return {
+      id: s.id, type: 'match', date: Date.now(), start: s.cfg.start,
+      mode: `${s.cfg.start}${s.cfg.doubleOut ? ' DO' : ''}`,
+      sets: s.cfg.setsToWin, legs: s.cfg.legsToWin, winner: s.winner, me: 0,
+      players: s.cfg.players.map((name, p) => {
+        const st = stats(p);
+        return { name, avg: +st.avgNum.toFixed(2), pts: st.pts, darts: st.darts, n180: st.n180, n140: st.n140,
+                 n100: st.n100, hiCo: st.hiCo, coAtt: st.coAtt, coHit: st.coHit, bestLeg: st.bestLeg,
+                 legs: s.done.filter(l => l.winner === p).length, sets: s.sets[p] };
+      }),
+    };
   }
 
   // Alles, was die Oberfläche anzeigen muss
@@ -187,7 +219,7 @@ const Game = (() => {
     };
   }
 
-  return { newMatch, load, clear, addDart, replaceDart, next, undo, view, has: () => !!s };
+  return { newMatch, load, clear, addDart, replaceDart, next, undo, view, record, has: () => !!s };
 })();
 
 

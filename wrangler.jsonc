@@ -1,6 +1,13 @@
 {
-  "name": "oche",
+  // Muss genau so heissen wie der Worker bei Cloudflare!
+  "name": "oche-darts",
+  "main": "worker.js",
   "compatibility_date": "2026-12-01",
-  // Nur statische Dateien – die App läuft komplett im Browser
-  "assets": { "directory": "./public" }
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  // Speicher für Konten + Fortschritt (wird beim ersten Deploy automatisch angelegt)
+  "kv_namespaces": [{ "binding": "DATEN" }]
 }

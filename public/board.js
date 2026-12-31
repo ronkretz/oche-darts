@@ -67,7 +67,7 @@ function buildBoardSVG(svg) {
     html += `<text x="${f2(tx)}" y="${f2(ty)}" class="b-num" text-anchor="middle" dominant-baseline="central">${n}</text>`;
   });
   html += `<circle r="${R.outerBull}" class="b-green"/><circle r="${R.bull}" class="b-red"/>`;
-  html += '<path id="boardHover" class="b-hover" d=""/><g id="boardMarks"></g>';
+  html += '<path id="boardTarget" class="b-target" d=""/><path id="boardHover" class="b-hover" d=""/><g id="boardMarks"></g>';
   svg.innerHTML = html;
 }
 
@@ -84,4 +84,17 @@ function segmentPathAt(x, y) {
   const rings = [[R.outerBull, R.tripleIn], [R.tripleIn, R.tripleOut], [R.tripleOut, R.doubleIn], [R.doubleIn, R.doubleOut]];
   const [r1, r2] = rings.find(([a, b]) => r >= a && r <= b) || rings[0];
   return wedgePath(r1, r2, a1, a2);
+}
+
+// Zielfeld fürs Training hervorheben: { base: 1–20 | 25, ring: 'all' | 'double' | 'triple' }
+function targetPath(spec) {
+  if (!spec) return '';
+  const R = BOARD.R;
+  const circle = r => `M0,${-r} A${r},${r} 0 1 1 0,${r} A${r},${r} 0 1 1 0,${-r} Z`;
+  if (spec.base === 25) return circle(spec.ring === 'double' ? R.bull : R.outerBull);
+  const i = BOARD.order.indexOf(spec.base);
+  const a1 = i * 18 - 9, a2 = i * 18 + 9;
+  if (spec.ring === 'double') return wedgePath(R.doubleIn, R.doubleOut, a1, a2);
+  if (spec.ring === 'triple') return wedgePath(R.tripleIn, R.tripleOut, a1, a2);
+  return wedgePath(R.outerBull, R.doubleOut, a1, a2);
 }

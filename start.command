@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Doppelklick startet Oche lokal: Server + Browser
-cd "$(dirname "$0")/public"
-open "http://localhost:8765"
-python3 -m http.server 8765 --bind 127.0.0.1
+# Doppelklick startet Oche lokal (mit Konto-Funktion): Server + Browser
+cd "$(dirname "$0")"
+(sleep 1; open "http://localhost:8765") &
+node dev-server.mjs

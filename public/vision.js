@@ -133,9 +133,12 @@ const Vision = (() => {
   function analyze(cur, ref, th) {
     const N = PW * PH;
     const m = new Uint8Array(N), dl = new Uint8Array(N);
+    // Für die Form reicht ein schwächerer Unterschied: so wird auch ein silberner
+    // Schaft auf hellem Feld noch erkannt (er hängt ja am Rest des Darts).
+    const Tlow = th.T * 0.5;
     for (let k = 0; k < region.length; k++) {
       const i = region[k];
-      if (Math.abs(cur[i] - ref[i]) > th.T) m[i] = 1;
+      if (Math.abs(cur[i] - ref[i]) > Tlow) m[i] = 1;
     }
     // "Aufblasen", damit Lücken zwischen Schaft und Flight verschwinden
     for (let k = 0; k < region.length; k++) {
@@ -417,6 +420,31 @@ const Vision = (() => {
     localStorage.setItem(CAL_KEY, JSON.stringify(pts));
   }
 
+  // ---------- Automatisch kalibrieren (siehe autocal.js) ----------
+  function autoCalibrate() {
+    if (!video || !video.videoWidth) return { ok: false, error: 'Die Kamera läuft noch nicht.' };
+    const W = 640, Hh = Math.round(W * video.videoHeight / video.videoWidth);
+    const c = document.createElement('canvas');
+    c.width = W; c.height = Hh;
+    const cx = c.getContext('2d', { willReadFrequently: true });
+    cx.drawImage(video, 0, 0, W, Hh);
+    const res = AutoCal.run(cx.getImageData(0, 0, W, Hh).data, W, Hh);
+    if (res.ok) {
+      calibrating = false;
+      pts = res.pts;
+      computeH();
+      localStorage.setItem(CAL_KEY, JSON.stringify(pts));
+      drawOverlay();
+    }
+    return res;
+  }
+  function resetCalibration() {
+    pts = null; H = Hinv = null; region = null; calibrating = false;
+    localStorage.removeItem(CAL_KEY);
+    resetRefs();
+    if (overlay) drawOverlay();
+  }
+
   // ---------- Kamera ----------
   function init(els) {
     ({ video, overlay } = els);
@@ -460,7 +488,7 @@ const Vision = (() => {
   function saveSettings() { localStorage.setItem(SET_KEY, JSON.stringify(settings)); }
 
   return {
-    init, start, stop, listCameras, startCalibration, setPhase, newTurn,
+    init, start, stop, listCameras, startCalibration, autoCalibrate, resetCalibration, setPhase, newTurn,
     isActive: () => !!stream,
     isCalibrated: () => !!H,
     settings, saveSettings,
