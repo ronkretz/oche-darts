@@ -89,6 +89,7 @@ function segmentPathAt(x, y) {
 // Zielfeld fürs Training hervorheben: { base: 1–20 | 25, ring: 'all' | 'double' | 'triple' }
 function targetPath(spec) {
   if (!spec) return '';
+  if (Array.isArray(spec)) return spec.map(targetPath).join(' ');
   const R = BOARD.R;
   const circle = r => `M0,${-r} A${r},${r} 0 1 1 0,${r} A${r},${r} 0 1 1 0,${-r} Z`;
   if (spec.base === 25) return circle(spec.ring === 'double' ? R.bull : R.outerBull);

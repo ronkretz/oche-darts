@@ -107,9 +107,11 @@
   const fmtVal = (mode, v) => mode === 'doubles' ? v + '%' : String(v);
 
   function renderTrainList() {
+    let lastGroup = '';
     $('#trainList').innerHTML = Object.entries(Training.MODES).map(([key, m]) => {
       const best = bestOf(key);
-      return `<button class="list-item" data-mode="${key}">
+      const head = m.group !== lastGroup ? `<h2 class="group-title">${esc(lastGroup = m.group)}</h2>` : '';
+      return head + `<button class="list-item" data-mode="${key}">
         <div class="li-main"><b>${esc(m.name)}</b><span class="li-desc">${esc(m.desc)}</span></div>
         <div class="li-best">${best !== null ? `<b>${fmtVal(key, best)}</b><span>Rekord${m.unit !== '%' ? ' · ' + m.unit : ''}</span>` : '<span>neu</span>'}</div>
         ${chevron}</button>`;
@@ -425,8 +427,10 @@
       if (t.info.bust) { Caller.noScore(); toast('Bust'); }
       else if (t.info.checkout) { Caller.gameShot(shotKind(v), v.legNo); wait = false; }
       else { Caller.score(t.total); if (t.total === 180) toast('180!', 2200); }
-    } else if (v.mode === 'scoring') Caller.score(+v.visitText);
-    else if (v.mode === 'checkout' && v.visitText === 'Check!') { Caller.phrase('Check out!'); toast('Check!', 1000); }
+    } else if (['scoring', 't180', 'highscore'].includes(v.mode)) {
+      Caller.score(+v.visitText);
+      if (+v.visitText === 180) toast('180!', 2200);
+    } else if (['checkout', 'c121'].includes(v.mode) && v.visitText === 'Check!') { Caller.phrase('Check out!'); toast('Check!', 1000); }
     if (wait && !Vision.isActive()) {
       ui.advanceTimer = setTimeout(() => { if (ui.sel === null) next(); }, 1400);
     }
