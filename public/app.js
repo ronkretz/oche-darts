@@ -31,7 +31,7 @@
   // ================= Spielen: Einstellungen =================
   const SETUP_KEY = 'oche.setup';
   const setup = Object.assign(
-    { players: ['Du', 'Gast'], start: 501, out: 'double', in: 'straight', sets: 1, legs: 3 },
+    { players: ['Player 1', 'Gast'], start: 501, out: 'double', in: 'straight', sets: 1, legs: 3 },
     readJSON(SETUP_KEY) || {});
   const saveSetup = () => localStorage.setItem(SETUP_KEY, JSON.stringify(setup));
 
@@ -42,7 +42,7 @@
 
   function renderSetup() {
     const me = Store.auth();
-    if (me && (!setup.players[0] || setup.players[0] === 'Du' || setup.players[0] === 'Spieler 1')) setup.players[0] = me.display;
+    if (me && (!setup.players[0] || setup.players[0] === 'Du' || setup.players[0] === 'Spieler 1' || setup.players[0] === 'Player 1')) setup.players[0] = me.display;
     const list = $('#playerList');
     list.innerHTML = '';
     setup.players.forEach((name, i) => {
@@ -85,13 +85,14 @@
 
   function startMatch() {
     if (Game.has() && Game.view().winner === null && !confirm('Das laufende Spiel wird beendet. Neues Spiel starten?')) return;
-    const names = setup.players.map((n, i) => n.trim() || (i ? `Gast ${i}` : 'Du'));
+    const names = setup.players.map((n, i) => n.trim() || (i ? `Gast ${i}` : 'Player 1'));
     Game.newMatch({
       players: names, start: setup.start,
       doubleOut: setup.out === 'double', doubleIn: setup.in === 'double',
       setsToWin: setup.sets, legsToWin: setup.legs,
     });
     openSession('x01');
+    Caller.gameOn(names[0]);
   }
   $('#btnStart').onclick = startMatch;
   $('#btnResumeMatch').onclick = () => openSession('x01');
@@ -421,14 +422,21 @@
     let wait = true;
     if (ui.kind === 'x01') {
       const t = v.turn;
-      if (t.info.bust) { speak('Überworfen'); toast('Bust'); }
-      else if (t.info.checkout) { speak('Game shot'); wait = false; }
-      else { speak(String(t.total)); if (t.total === 180) toast('180!', 2200); }
-    } else if (v.mode === 'scoring') speak(v.visitText);
-    else if (v.mode === 'checkout' && v.visitText === 'Check!') { speak('Check'); toast('Check!', 1000); }
+      if (t.info.bust) { Caller.noScore(); toast('Bust'); }
+      else if (t.info.checkout) { Caller.gameShot(shotKind(v), v.legNo); wait = false; }
+      else { Caller.score(t.total); if (t.total === 180) toast('180!', 2200); }
+    } else if (v.mode === 'scoring') Caller.score(+v.visitText);
+    else if (v.mode === 'checkout' && v.visitText === 'Check!') { Caller.phrase('Check out!'); toast('Check!', 1000); }
     if (wait && !Vision.isActive()) {
       ui.advanceTimer = setTimeout(() => { if (ui.sel === null) next(); }, 1400);
     }
+  }
+
+  // Was gewinnt dieser Checkout: das Leg, das Set oder das ganze Match?
+  function shotKind(v) {
+    const p = v.players[v.turn.player], c = v.cfg;
+    if (p.legs + 1 < c.legsToWin) return 'leg';
+    return p.sets + 1 < c.setsToWin ? 'set' : 'match';
   }
 
   function next() {
@@ -443,7 +451,10 @@
       const v = Game.view();
       if (r === 'leg' || r === 'set') {
         toast(`${r === 'set' ? 'Set' : 'Leg'} ${v0.players[v0.turn.player].name}`, 1800);
-        speak(`${v.players[v.turn.player].name} beginnt`);
+        Caller.gameOn(v.players[v.turn.player].name);
+      } else if (r === 'turn' && v.cfg.doubleOut) {
+        const p = v.players[v.turn.player];
+        if (p.checkout) Caller.require(p.name, p.rem);   // «Ron, you require 32»
       }
       if (r === 'match') finishMatch();
     } else {
@@ -467,7 +478,6 @@
     const rec = Game.record();
     Store.addRecord(rec);
     const v = Game.view(), w = v.players[v.winner];
-    speak(`Game shot and the match, ${w.name}`);
     $('#resKicker').textContent = 'Game shot and the match';
     $('#resTitle').textContent = w.name;
     $('#resBody').innerHTML = rec.players.map((p, i) =>
@@ -483,7 +493,7 @@
     const prev = bestOf(rec.mode, rec.id);
     const better = prev === null ? false : v.info.better === 'low' ? rec.value < prev : rec.value > prev;
     Store.addRecord(rec);
-    speak(better ? 'Neuer Rekord' : 'Geschafft');
+    Caller.phrase(better ? 'New personal best!' : 'Well done!');
     $('#resKicker').textContent = v.info.name;
     $('#resTitle').textContent = v.result.text;
     $('#resBody').innerHTML = (better ? '<p class="new-best">Neuer Rekord!</p>' : '') +
@@ -658,19 +668,30 @@
     localStorage.setItem('oche.sound', on ? '1' : '0');
     $('#btnSound').innerHTML = on ? ICON_ON : ICON_OFF;
     $('#optSound').checked = on;
+    Caller.setEnabled(on);
   }
   $('#btnSound').onclick = () => setSound(!ui.sound);
   setSound(ui.sound);
 
-  function speak(text) {
-    if (!ui.sound || !('speechSynthesis' in window)) return;
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'de-DE'; u.rate = 1.05;
-    const voice = speechSynthesis.getVoices().find(v => v.lang.startsWith('de'));
-    if (voice) u.voice = voice;
-    speechSynthesis.speak(u);
+  // iPhone: Sprache erst nach dem ersten Antippen erlaubt -> einmal leise "freischalten"
+  document.addEventListener('pointerdown', function unlock() {
+    document.removeEventListener('pointerdown', unlock);
+    if ('speechSynthesis' in window) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); }
+  });
+
+  // Stimme wählen (Konto → Einstellungen)
+  function fillVoices() {
+    const sel = $('#optVoice'), vs = Caller.voices(), cur = Caller.current();
+    if (!vs.length) { sel.innerHTML = '<option>Keine englische Stimme gefunden</option>'; sel.disabled = true; return; }
+    sel.disabled = false;
+    sel.innerHTML = vs.map(v => `<option value="${esc(v.voiceURI)}">${esc(v.name)} (${esc(v.lang)})</option>`).join('');
+    if (cur) sel.value = cur.voiceURI;
   }
+  $('#optVoice').onchange = e => { Caller.setVoice(e.target.value); Caller.test(); };
+  $('#btnVoiceTest').onclick = () => Caller.test();
+  if ('speechSynthesis' in window) speechSynthesis.addEventListener('voiceschanged', fillVoices);
+  fillVoices();
+
   function toast(text, ms = 1400) {
     const el = $('#toast');
     el.textContent = text;
