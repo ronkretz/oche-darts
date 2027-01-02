@@ -350,7 +350,7 @@
     $('#btnUndo').disabled = !v.canUndo;
     if (ui.sel !== null) {
       const m = $('#turnMsg');
-      m.className = 'turn-msg';
+      m.className = 'turn-msg warn';
       m.textContent = `Dart ${ui.sel + 1} korrigieren: tippe aufs Board (Esc = abbrechen)`;
     }
     $('#boardMarks').innerHTML = st.darts.map((d, i) => d.pt
@@ -377,9 +377,9 @@
     $('#turnPlayer').innerHTML = `<span class="dot p${t.player}"></span>${esc(cur.name)}`;
     $('#turnTotal').textContent = t.info.bust ? 'Bust' : t.total;
     const msg = $('#turnMsg');
-    msg.className = 'turn-msg';
-    if (t.info.bust) { msg.textContent = 'Überworfen – 0 Punkte'; msg.classList.add('bad'); }
-    else if (t.info.checkout) { msg.textContent = `Game shot! ${cur.name} checkt ${t.total} aus.`; msg.classList.add('good'); }
+    msg.className = 'turn-msg info';
+    if (t.info.bust) { msg.textContent = 'Überworfen – 0 Punkte'; msg.classList.replace('info', 'bad'); }
+    else if (t.info.checkout) { msg.textContent = `Game shot! ${cur.name} checkt ${t.total} aus.`; msg.classList.replace('info', 'good'); }
     else if (t.complete) msg.textContent = Vision.isActive() ? 'Darts ziehen – geht dann automatisch weiter' : 'Gleich geht’s weiter …';
     else msg.textContent = Vision.isActive() ? 'Kamera zählt mit. Falsch? Dart antippen und korrigieren.' : 'Tippe aufs Board, wo der Dart steckt.';
   }
@@ -398,8 +398,8 @@
     $('#turnPlayer').textContent = 'Aufnahme';
     $('#turnTotal').textContent = v.visitText;
     const msg = $('#turnMsg');
-    msg.className = 'turn-msg';
-    if (v.done) { msg.textContent = 'Geschafft!'; msg.classList.add('good'); }
+    msg.className = 'turn-msg info';
+    if (v.done) { msg.textContent = 'Geschafft!'; msg.classList.replace('info', 'good'); }
     else if (v.visitComplete) msg.textContent = Vision.isActive() ? 'Darts ziehen – geht dann automatisch weiter' : 'Gleich geht’s weiter …';
     else msg.textContent = v.info.desc;
   }
